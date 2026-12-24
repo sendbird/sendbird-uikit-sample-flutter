@@ -11,6 +11,7 @@ class AppPrefs {
   static const String prefAppId = 'prefAppId';
   static const String prefUserId = 'prefUserId';
   static const String prefNickname = 'prefNickname';
+  static const String prefAccessToken = 'prefAccessToken';
 
   AppPrefs._();
 
@@ -82,5 +83,21 @@ class AppPrefs {
 
   Future<bool> removeNickname() async {
     return await _prefs.remove(prefNickname);
+  }
+
+  // Access token
+  Future<bool> setAccessToken(String accessToken) async {
+    if (accessToken.isEmpty) {
+      return await _prefs.remove(prefAccessToken);
+    }
+    return await _prefs.setString(prefAccessToken, accessToken);
+  }
+
+  String getAccessToken() {
+    return _prefs.getString(prefAccessToken) ?? '';
+  }
+
+  Future<bool> removeAccessToken() async {
+    return await _prefs.remove(prefAccessToken);
   }
 }

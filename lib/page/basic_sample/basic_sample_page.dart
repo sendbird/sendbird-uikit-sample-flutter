@@ -82,6 +82,7 @@ class _BasicSamplePageState extends State<BasicSamplePage> {
                           if (await UIKit.logout()) {
                             await AppPrefs().removeUserId();
                             await AppPrefs().removeNickname();
+                            await AppPrefs().removeAccessToken();
 
                             Get.offAndToNamed('/basic_sample_login');
                           }
