@@ -21,6 +21,10 @@ class _BasicSampleLoginPageState extends State<BasicSampleLoginPage> {
   final appIdController = TextEditingController();
   final userIdController = TextEditingController();
   final nicknameController = TextEditingController();
+  final accessTokenController = TextEditingController();
+
+  bool isSigningIn = false;
+  String? errorMessage;
 
   final connectionHandlerIdentifier = 'basic_sample_login_page';
 
@@ -38,6 +42,7 @@ class _BasicSampleLoginPageState extends State<BasicSampleLoginPage> {
     appIdController.dispose();
     userIdController.dispose();
     nicknameController.dispose();
+    accessTokenController.dispose();
 
     SendbirdChat.removeConnectionHandler(connectionHandlerIdentifier);
     super.dispose();
@@ -53,10 +58,50 @@ class _BasicSampleLoginPageState extends State<BasicSampleLoginPage> {
         appIdController.text,
         userIdController.text,
         nicknameController.text,
+        accessToken: AppPrefs().getAccessToken(),
       );
     } finally {
       FlutterNativeSplash.remove();
     }
+  }
+
+  Future<void> _signIn() async {
+    final appId = appIdController.text.trim();
+    final userId = userIdController.text.trim();
+    final accessToken = accessTokenController.text.trim();
+    if (isSigningIn || appId.isEmpty || userId.isEmpty) {
+      return;
+    }
+
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      isSigningIn = true;
+      errorMessage = null;
+    });
+
+    bool isSignedIn = false;
+    try {
+      isSignedIn = await UIKit.login(
+        appId,
+        userId,
+        nicknameController.text,
+        accessToken: accessToken,
+      );
+    } catch (e) {
+      debugPrint('[SignIn][Error] ${e.toString()}');
+    }
+
+    if (!mounted) return;
+
+    if (isSignedIn) {
+      accessTokenController.clear();
+    }
+    setState(() {
+      isSigningIn = false;
+      if (!isSignedIn) {
+        errorMessage = 'Sign-in failed.';
+      }
+    });
   }
 
   @override
@@ -306,6 +351,54 @@ class _BasicSampleLoginPageState extends State<BasicSampleLoginPage> {
               ),
             ),
           ),
+          const SizedBox(height: 24),
+          Container(
+            width: double.maxFinite,
+            height: 56,
+            decoration: BoxDecoration(
+              color: const Color(0xFFEEEEEE),
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: TextField(
+              controller: accessTokenController,
+              obscureText: true,
+              enableSuggestions: false,
+              autocorrect: false,
+              style: TextStyle(
+                fontFamily: 'Roboto',
+                fontWeight: FontWeight.w400,
+                fontSize: 16,
+                height: 1.2,
+                color: const Color(0xFF000000).withOpacity(0.88),
+                decorationThickness: 0,
+                leadingDistribution: TextLeadingDistribution.even,
+              ),
+              decoration: InputDecoration(
+                enabledBorder: InputBorder.none,
+                contentPadding: const EdgeInsets.only(
+                    left: 16, top: 10, right: 16, bottom: 10),
+                labelText: 'Access token',
+                labelStyle: TextStyle(
+                  fontFamily: 'Roboto',
+                  fontWeight: FontWeight.w400,
+                  fontSize: 16,
+                  height: 1.25,
+                  color: const Color(0xFF000000).withOpacity(0.38),
+                  decorationThickness: 0,
+                  leadingDistribution: TextLeadingDistribution.even,
+                ),
+                floatingLabelStyle: const TextStyle(
+                  fontFamily: 'Roboto',
+                  fontWeight: FontWeight.w400,
+                  fontSize: 12,
+                  height: 1.4,
+                  color: Color(0xFF742DDD),
+                  decorationThickness: 0,
+                  leadingDistribution: TextLeadingDistribution.even,
+                ),
+              ),
+            ),
+          ),
           const SizedBox(height: 32),
           Container(
             width: double.maxFinite,
@@ -317,13 +410,7 @@ class _BasicSampleLoginPageState extends State<BasicSampleLoginPage> {
             child: Material(
               color: Colors.transparent,
               child: InkWell(
-                onTap: () async {
-                  await UIKit.login(
-                    appIdController.text,
-                    userIdController.text,
-                    nicknameController.text,
-                  );
-                },
+                onTap: _signIn,
                 child: Container(
                   alignment: AlignmentDirectional.center,
                   child: Text(
@@ -342,6 +429,23 @@ class _BasicSampleLoginPageState extends State<BasicSampleLoginPage> {
               ),
             ),
           ),
+          if (errorMessage != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: Text(
+                errorMessage!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontFamily: 'Roboto',
+                  fontWeight: FontWeight.w400,
+                  fontSize: 14,
+                  height: 1.429,
+                  color: Color(0xFFDE360B),
+                  decorationThickness: 0,
+                  leadingDistribution: TextLeadingDistribution.even,
+                ),
+              ),
+            ),
           const SizedBox(height: 24),
           Material(
             color: Colors.transparent,

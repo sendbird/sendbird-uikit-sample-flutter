@@ -31,6 +31,7 @@ class UIKit {
   static String currentAppId = '';
   static String currentUserId = '';
   static String currentNickname = '';
+  static String currentAccessToken = '';
 
   static Widget provider({required Widget child}) {
     return SendbirdUIKit.provider(child: child);
@@ -50,10 +51,15 @@ class UIKit {
   }
 
   static Future<bool> login(
-      String appId, String userId, String nickname) async {
+    String appId,
+    String userId,
+    String nickname, {
+    String accessToken = '',
+  }) async {
     currentAppId = appId;
     currentUserId = userId;
     currentNickname = nickname;
+    currentAccessToken = accessToken;
 
     if (appId.isEmpty || userId.isEmpty) {
       return false;
@@ -66,7 +72,11 @@ class UIKit {
     final isGranted = await PushManager.requestPermission();
     if (isGranted) {
       if (await initSendbirdUIKit(appId: appId)) {
-        if (await SendbirdUIKit.connect(userId, nickname: nickname)) {
+        if (await SendbirdUIKit.connect(
+          userId,
+          nickname: nickname,
+          accessToken: accessToken.isEmpty ? null : accessToken,
+        )) {
           await connected(currentAppId, currentUserId, currentNickname);
           return true;
         }
@@ -385,6 +395,7 @@ class UIKit {
     await AppPrefs().setAppId(appId);
     await AppPrefs().setUserId(userId);
     await AppPrefs().setNickname(nickname);
+    await AppPrefs().setAccessToken(currentAccessToken);
 
     if (SendbirdChat.getPendingPushToken() != null) {
       await PushManager.registerPushToken();
